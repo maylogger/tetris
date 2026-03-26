@@ -1,42 +1,42 @@
-# theme-toggle Specification
+# 主題切換規格
 
-## Purpose
+## 宗旨
 
-TBD - created by syncing change 'add-theme-toggle'. Update Purpose after archive.
+待補——同步「add-theme-toggle」之變更時所建。歸檔後宜補其宗旨。
 
-## Requirements
+## 諸需求
 
-### Requirement: 玩家可切換 dark / light 主題
+### 需求：玩家可切換深色與淺色主題
 
-遊戲 SHALL 提供切換按鈕，讓玩家在 dark（深色）與 light（淺色）主題間切換。按鈕 SHALL 顯示與當前主題對應的圖示（dark 顯示 🌙，light 顯示 ☀）。切換後 SHALL 即時更新全頁色彩。
+遊戲 SHALL 提供切換按鈕，令玩家得在深色（dark）與淺色（light）主題間切換。按鈕 SHALL 顯示與當前主題對應之圖示（深色顯 🌙，淺色顯 ☀）。切換後 SHALL 即時更新全頁色彩。
 
-#### Scenario: 從 dark 切換至 light
+#### 情境：由深色切至淺色
 
-- **WHEN** 玩家在 dark 模式下點擊主題切換按鈕（🌙）
-- **THEN** 頁面切換為 light 主題，按鈕圖示變為 ☀
+- **當** 玩家於深色模式下點擊主題切換按鈕（🌙）
+- **則** 頁面切換為淺色主題，按鈕圖示變為 ☀
 
-#### Scenario: 從 light 切換至 dark
+#### 情境：由淺色切至深色
 
-- **WHEN** 玩家在 light 模式下點擊主題切換按鈕（☀）
-- **THEN** 頁面切換為 dark 主題，按鈕圖示變為 🌙
+- **當** 玩家於淺色模式下點擊主題切換按鈕（☀）
+- **則** 頁面切換為深色主題，按鈕圖示變為 🌙
 
 ---
 
-### Requirement: 主題偏好持久化
+### 需求：主題偏好持久化
 
-遊戲 SHALL 將玩家選擇的主題儲存至 `localStorage.tetrisTheme`（值為 `"dark"` 或 `"light"`）。頁面重新載入時 SHALL 自動套用上次選擇的主題。
+遊戲 SHALL 將玩家所選主題儲至 `localStorage.tetrisTheme`（值為 `"dark"` 或 `"light"`）。頁面重新載入時 SHALL 自動套用上次所選之主題。
 
-#### Scenario: 重新載入後主題保留
+#### 情境：重新載入後主題保留
 
-- **WHEN** 玩家切換至 light 主題後重新整理頁面
-- **THEN** 頁面以 light 主題顯示，按鈕圖示為 ☀
+- **當** 玩家切換至淺色主題後重新整理頁面
+- **則** 頁面以淺色主題顯示，按鈕圖示為 ☀
 
-#### Scenario: 無儲存記錄時使用 dark 預設
+#### 情境：無儲存記錄時以深色為預設
 
-- **WHEN** localStorage 中無 `tetrisTheme` 記錄（首次開啟）
-- **THEN** 頁面以 dark 主題顯示
+- **當** localStorage 中無 `tetrisTheme` 記錄（首次開啟）
+- **則** 頁面以深色主題顯示
 
-#### Scenario: localStorage 不可用
+#### 情境：localStorage 不可用
 
-- **WHEN** localStorage 讀寫丟出例外（如隱私模式）
-- **THEN** 遊戲以 dark 預設主題啟動，不拋出未處理的錯誤
+- **當** localStorage 讀寫拋出例外（如隱私模式）
+- **則** 遊戲以深色預設主題啟動，不拋出未處理之錯誤

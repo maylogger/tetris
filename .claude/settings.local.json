@@ -16,7 +16,11 @@
       "Bash(mkdir -p openspec/changes/archive)",
       "Bash(mv \"openspec/changes/add-arr-das-dcd-sdf-settings\" \"openspec/changes/archive/2026-03-26-add-arr-das-dcd-sdf-settings\")",
       "Bash(mv \"openspec/changes/extend-sdf-max-to-instant\" \"openspec/changes/archive/2026-03-26-extend-sdf-max-to-instant\")",
-      "Bash(mv \"openspec/changes/add-theme-toggle\" \"openspec/changes/archive/2026-03-26-add-theme-toggle\")"
+      "Bash(mv \"openspec/changes/add-theme-toggle\" \"openspec/changes/archive/2026-03-26-add-theme-toggle\")",
+      "Bash(cp -r \"openspec/changes/add-arr-das-dcd-sdf-settings\" \"openspec/changes/archive/2026-03-26-add-arr-das-dcd-sdf-settings\")",
+      "Bash(cp -r \"openspec/changes/extend-sdf-max-to-instant\" \"openspec/changes/archive/2026-03-26-extend-sdf-max-to-instant\")",
+      "Bash(cp -r \"openspec/changes/add-theme-toggle\" \"openspec/changes/archive/2026-03-26-add-theme-toggle\")",
+      "Bash(cd:*)"
     ]
   }
 }

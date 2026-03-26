@@ -1,42 +1,42 @@
-# horizontal-movement Specification
+# 橫向移動規格
 
-## Purpose
+## 宗旨
 
-TBD - created by archiving change 'fix-arr-double-move'. Update Purpose after archive.
+待補——歸檔「fix-arr-double-move」之變更時所建。歸檔後宜補其宗旨。
 
-## Requirements
+## 諸需求
 
-### Requirement: Single-cell move on direction switch
+### 需求：換向時單格移動
 
-When ARR is active in one direction and the player presses the opposite direction key, the piece SHALL move exactly one cell in the new direction at the moment of key press. ARR timing SHALL use the current runtime value of `ARR_MS` (which may be modified by player settings).
+ARR 正向某方向活動，玩家按下反向鍵之際，方塊 SHALL 於按鍵瞬間恰移一格至新方向。ARR 計時 SHALL 採 `ARR_MS` 之當前執行期值（玩家設定或可修之）。
 
-#### Scenario: Press right while ARR is moving left
+#### 情境：左移 ARR 活動中按下右鍵
 
-- **WHEN** ARR is actively moving the piece left (A held) AND the player presses D
-- **THEN** the piece moves exactly 1 cell to the right, and ARR begins for the right direction using the current `ARR_MS` value
+- **當** ARR 正向左移動（按住 A）且玩家按下 D
+- **則** 方塊恰移一格至右，右方向之 ARR 以當前 `ARR_MS` 值啟動
 
-#### Scenario: Press left while ARR is moving right
+#### 情境：右移 ARR 活動中按下左鍵
 
-- **WHEN** ARR is actively moving the piece right (D held) AND the player presses A
-- **THEN** the piece moves exactly 1 cell to the left, and ARR begins for the left direction using the current `ARR_MS` value
+- **當** ARR 正向右移動（按住 D）且玩家按下 A
+- **則** 方塊恰移一格至左，左方向之 ARR 以當前 `ARR_MS` 值啟動
 
-#### Scenario: Release first key does not cause additional move
+#### 情境：鬆開先按鍵不致追加移動
 
-- **WHEN** D was pressed while A was held (piece moved 1 cell right), and the player then releases A
-- **THEN** the piece does NOT move again, and ARR continues moving right uninterrupted
+- **當** 按住 A 時按下 D（方塊右移一格），玩家隨後鬆開 A
+- **則** 方塊 NOT 再移動，ARR 繼續向右不輟
 
 ---
 
-### Requirement: ARR continues on key release of the opposite direction
+### 需求：鬆開反向鍵時 ARR 繼續
 
-When two direction keys are held simultaneously and the first-pressed key is released, ARR for the still-held key SHALL continue without interruption. DAS timing SHALL use the current runtime value of `DAS_MS`.
+同時按住二方向鍵，先按之鍵鬆開後，仍按之鍵的 ARR SHALL 不中斷地繼續。DAS 計時 SHALL 採 `DAS_MS` 之當前執行期值。
 
-#### Scenario: Release A while D is still held
+#### 情境：D 仍按住時鬆開 A
 
-- **WHEN** both A and D are held (D's ARR is active) AND the player releases A
-- **THEN** D's ARR continues moving the piece right without any interruption or restart
+- **當** A 與 D 同時按住（D 之 ARR 活動中），玩家鬆開 A
+- **則** D 之 ARR 繼續向右移動，無任何中斷或重啟
 
-#### Scenario: Release D while A is still held
+#### 情境：A 仍按住時鬆開 D
 
-- **WHEN** both A and D are held (A's ARR is active) AND the player releases D
-- **THEN** A's ARR continues moving the piece left without any interruption or restart
+- **當** A 與 D 同時按住（A 之 ARR 活動中），玩家鬆開 D
+- **則** A 之 ARR 繼續向左移動，無任何中斷或重啟

@@ -1,96 +1,96 @@
-# sound-effects Specification
+# 音效規格
 
-## Purpose
+## 宗旨
 
-TBD - created by archiving change 'add-sound-effects'. Update Purpose after archive.
+待補——歸檔「add-sound-effects」之變更時所建。歸檔後宜補其宗旨。
 
-## Requirements
+## 諸需求
 
-### Requirement: Sound Engine Initialization
+### 需求：音效引擎初始化
 
-The game SHALL initialize a Web Audio API `AudioContext` on the first call to `startGame()`, which is triggered by a user gesture (button click). The sound engine SHALL NOT create an `AudioContext` automatically on page load.
+遊戲 SHALL 於首度召喚 `startGame()`（由玩家點擊按鈕所觸）之際，初始化 Web Audio API 之 `AudioContext`。音效引擎 SHALL NOT 於頁面載入時自行建立 `AudioContext`。
 
-#### Scenario: AudioContext created on game start
+#### 情境：遊戲啟動時建立 AudioContext
 
-- **WHEN** the player clicks the "開始 / 重置" button for the first time
-- **THEN** an `AudioContext` is created and stored for reuse by all subsequent sound playback
+- **當** 玩家首度點擊「開始 / 重置」按鈕
+- **則** 建立 `AudioContext` 並儲之，供嗣後一切音效播放共用
 
-#### Scenario: AudioContext reused on restart
+#### 情境：重啟時沿用 AudioContext
 
-- **WHEN** the player clicks "開始 / 重置" while an `AudioContext` already exists
-- **THEN** the existing `AudioContext` is reused without creating a new one
-
----
-### Requirement: Mute Toggle
-
-The game SHALL provide a mute toggle button in the UI. When muted, all sound playback SHALL be suppressed. The button label SHALL reflect the current state.
-
-#### Scenario: Toggle to muted
-
-- **WHEN** the player clicks the mute button while sound is enabled
-- **THEN** all subsequent sounds are silenced and the button label changes to indicate muted state
-
-#### Scenario: Toggle to unmuted
-
-- **WHEN** the player clicks the mute button while muted
-- **THEN** sounds resume on the next game event and the button label changes to indicate sound-on state
+- **當** 玩家點擊「開始 / 重置」而 `AudioContext` 已存
+- **則** 沿用既有之 `AudioContext`，不另建新者
 
 ---
-### Requirement: Rotation Sound
+### 需求：靜音切換
 
-The game SHALL play a short synthesized sound when a piece is successfully rotated.
+遊戲 SHALL 於介面設靜音切換按鈕。靜音之時，一切音效播放 SHALL 受抑。按鈕文字 SHALL 映當前之狀。
 
-#### Scenario: Piece rotated clockwise
+#### 情境：切為靜音
 
-- **WHEN** the player presses the clockwise rotation key and the rotation succeeds
-- **THEN** a short rotation sound plays
+- **當** 玩家於音效開啟時點擊靜音按鈕
+- **則** 其後諸音皆寂，按鈕文字改為靜音之象
 
-#### Scenario: Piece rotated counter-clockwise
+#### 情境：解除靜音
 
-- **WHEN** the player presses the counter-clockwise rotation key and the rotation succeeds
-- **THEN** a short rotation sound plays
-
-#### Scenario: Rotation fails (wall kick exhausted)
-
-- **WHEN** no valid rotation position is found
-- **THEN** no sound plays
+- **當** 玩家於靜音時點擊靜音按鈕
+- **則** 次一遊戲事件起音效復鳴，按鈕文字改為有聲之象
 
 ---
-### Requirement: Hard Drop Sound
+### 需求：旋轉音效
 
-The game SHALL play an impact sound when a piece is hard-dropped and placed.
+方塊成功旋轉之際，遊戲 SHALL 播放短促之合成音。
 
-#### Scenario: Hard drop executed
+#### 情境：順時針旋轉
 
-- **WHEN** the player triggers a hard drop (W key or Space)
-- **THEN** a low-frequency impact sound plays upon piece placement
+- **當** 玩家按下順時針旋轉鍵而旋轉成功
+- **則** 播放短促旋轉音
 
----
-### Requirement: Line Clear Sound
+#### 情境：逆時針旋轉
 
-The game SHALL play a sound when one or more lines are cleared. The sound SHALL escalate in intensity based on the number of lines cleared simultaneously.
+- **當** 玩家按下逆時針旋轉鍵而旋轉成功
+- **則** 播放短促旋轉音
 
-#### Scenario: Single line clear (1 line)
+#### 情境：旋轉失敗（壁踢耗盡）
 
-- **WHEN** exactly 1 line is cleared
-- **THEN** a single ascending tone plays
-
-#### Scenario: Double or triple clear (2–3 lines)
-
-- **WHEN** 2 or 3 lines are cleared simultaneously
-- **THEN** a two-note ascending sequence plays
-
-#### Scenario: Tetris (4 lines)
-
-- **WHEN** 4 lines are cleared simultaneously
-- **THEN** a triumphant multi-note celebratory sequence plays
+- **當** 無有效旋轉位置可尋
+- **則** 不發聲
 
 ---
-### Requirement: Game Over Sound
+### 需求：硬降音效
 
-The game SHALL play a descending sound sequence when the game ends.
+方塊硬降落定之際，遊戲 SHALL 播放撞擊音。
 
-#### Scenario: Game over triggered
+#### 情境：執行硬降
 
-- **WHEN** a newly spawned piece overlaps existing board cells
-- **THEN** a descending tone sequence plays to signal game over
+- **當** 玩家觸發硬降（W 鍵或空白鍵）
+- **則** 方塊落定時播放低頻撞擊音
+
+---
+### 需求：消行音效
+
+消除一行或數行之時，遊戲 SHALL 播放音效。音效強度 SHALL 隨同時消除之行數遞升。
+
+#### 情境：消除單行
+
+- **當** 恰消一行
+- **則** 播放單一上升音調
+
+#### 情境：消除二至三行
+
+- **當** 同時消除二或三行
+- **則** 播放二音上升序列
+
+#### 情境：俄羅斯方塊（四行）
+
+- **當** 同時消除四行
+- **則** 播放多音凱旋慶賀序列
+
+---
+### 需求：遊戲結束音效
+
+遊戲終結之時，遊戲 SHALL 播放下降音序。
+
+#### 情境：遊戲結束
+
+- **當** 新生方塊與盤面既有格子重疊
+- **則** 播放下降音序以示遊戲終結
