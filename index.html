@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <title>俄羅斯方塊</title>
+  <style>
+    :root {
+      --bg:         #1a1a2e;
+      --panel-bg:   #16213e;
+      --border:     #4a4a8a;
+      --canvas-bg:  #0d0d1a;
+      --text-muted: #8888cc;
+      --text:       #eee;
+      --btn-bg:     #4a4a8a;
+      --btn-hover:  #6a6aaa;
+      --input-bg:   #0d0d1a;
+    }
+    :root[data-theme="light"] {
+      --bg:         #f0f0f8;
+      --panel-bg:   #e4e4f0;
+      --border:     #9999cc;
+      --canvas-bg:  #ffffff;
+      --text-muted: #5555aa;
+      --text:       #222222;
+      --btn-bg:     #7777bb;
+      --btn-hover:  #9999dd;
+      --input-bg:   #ffffff;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: var(--bg);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      font-family: 'Courier New', monospace;
+      color: var(--text);
+    }
+    #game-container { display: flex; gap: 16px; align-items: flex-start; }
+    canvas { border: 2px solid var(--border); background: var(--canvas-bg); display: block; }
+    #left-panel  { width: 120px; display: flex; flex-direction: column; gap: 16px; align-items: stretch; }
+    #right-panel { width: 120px; display: flex; flex-direction: column; gap: 16px; align-items: stretch; }
+    .panel-box {
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+    }
+    .panel-box h3 {
+      font-size: 12px; color: var(--text-muted);
+      letter-spacing: 2px; margin-bottom: 8px; text-transform: uppercase;
+    }
+    .value { font-size: 22px; font-weight: bold; color: var(--text); }
+    .mini-canvas { display: block; margin: 0 auto; }
+    #controls { font-size: 11px; color: var(--text-muted); line-height: 2; }
+    #controls span { color: var(--text); }
+    #message {
+      position: fixed; top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 28px; font-weight: bold; color: var(--text);
+      text-shadow: 0 0 20px #88f;
+      display: none; pointer-events: none; z-index: 10;
+    }
+    button {
+      background: var(--btn-bg); color: #fff; border: none; border-radius: 4px;
+      padding: 8px 12px; cursor: pointer; font-size: 13px;
+      width: 100%; letter-spacing: 1px;
+    }
+    button:hover { background: var(--btn-hover); }
+    #settings-panel { padding: 10px 12px; }
+    #settings-panel summary {
+      font-size: 12px; color: var(--text-muted);
+      letter-spacing: 2px; text-transform: uppercase;
+      cursor: pointer; list-style: none; user-select: none;
+    }
+    #settings-panel summary::-webkit-details-marker { display: none; }
+    .settings-grid {
+      display: grid; grid-template-columns: auto 1fr;
+      gap: 5px 8px; margin-top: 8px; align-items: center;
+    }
+    .settings-grid label { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+    .settings-grid input[type="number"] {
+      width: 100%; background: var(--input-bg); border: 1px solid var(--border);
+      color: var(--text); border-radius: 3px; padding: 2px 4px;
+      font-size: 12px; font-family: inherit;
+    }
+  </style>
+</head>
+<body>
+<div id="game-container">
+  <!-- Left panel: Hold (top) + controls (bottom) -->
+  <div id="left-panel">
+    <div class="panel-box">
+      <h3>Hold</h3>
+      <canvas id="hold-canvas" class="mini-canvas" width="100" height="100"></canvas>
+    </div>
+    <div class="panel-box" id="controls">
+      <h3>操作</h3>
+      A/D <span>移動(ARR)</span><br>
+      S <span>加速(連)</span><br>
+      W <span>直落</span><br>
+      J <span>逆轉</span><br>
+      K <span>順轉</span><br>
+      L <span>Hold</span><br>
+      P <span>暫停</span>
+    </div>
+  </div>
+
+  <canvas id="game" width="300" height="600"></canvas>
+
+  <!-- Right panel: Next (top) + stats + button (bottom) -->
+  <div id="right-panel">
+    <div class="panel-box">
+      <h3>Next</h3>
+      <canvas id="next-canvas" class="mini-canvas" width="100" height="100"></canvas>
+    </div>
+    <div class="panel-box"><h3>分數</h3><div class="value" id="score">0</div></div>
+    <div class="panel-box"><h3>等級</h3><div class="value" id="level">1</div></div>
+    <div class="panel-box"><h3>消行</h3><div class="value" id="lines">0</div></div>
+    <div class="panel-box"><button id="theme-btn" onclick="toggleTheme()">🌙 深色</button></div>
+    <div class="panel-box"><button id="mute-btn" onclick="SoundEngine.toggleMute()">🔊 音效</button></div>
+    <div class="panel-box"><button onclick="startGame()">開始 / 重置</button></div>
+    <details class="panel-box" id="settings-panel">
+      <summary>⚙ 設定</summary>
+      <div class="settings-grid">
+        <label>ARR ms</label>
+        <input type="number" id="set-arr" min="0" max="500" value="30">
+        <label>DAS ms</label>
+        <input type="number" id="set-das" min="0" max="500" value="150">
+        <label>DCD ms</label>
+        <input type="number" id="set-dcd" min="0" max="500" value="0">
+        <label>SDF ×</label>
+        <input type="number" id="set-sdf" min="1" value="15">
+      </div>
+    </details>
+  </div>
+</div>
+<div id="message"></div>
+
+<script>
+const canvas     = document.getElementById('game');
+const ctx        = canvas.getContext('2d');
+const nextCanvas = document.getElementById('next-canvas');
+const nctx       = nextCanvas.getContext('2d');
+const holdCanvas = document.getElementById('hold-canvas');
+const hctx       = holdCanvas.getContext('2d');
+
+const COLS = 10, ROWS = 20, BLOCK = 30;
+
+// ── Timing settings (mutable; updated by settings panel) ────────
+let DAS_MS    = 150;   // horizontal: delay before ARR kicks in
+let ARR_MS    = 30;    // horizontal: repeat interval
+let LOCK_DELAY = 500;  // how long piece stays movable after landing
+let SDF       = 15;    // soft drop factor (dropInterval / SDF = soft ms)
+let DCD_MS    = 0;     // DAS cut delay on new piece spawn
+
+// ── SRS wall kick tables (canvas coords: +y = down) ─────────────
+const KICKS_JLSTZ = {
+  '0>1': [[0,0],[-1,0],[-1,-1],[0,2],[-1,2]],
+  '1>0': [[0,0],[1,0],[1,1],[0,-2],[1,-2]],
+  '1>2': [[0,0],[1,0],[1,1],[0,-2],[1,-2]],
+  '2>1': [[0,0],[-1,0],[-1,-1],[0,2],[-1,2]],
+  '2>3': [[0,0],[1,0],[1,-1],[0,2],[1,2]],
+  '3>2': [[0,0],[-1,0],[-1,1],[0,-2],[-1,-2]],
+  '3>0': [[0,0],[-1,0],[-1,1],[0,-2],[-1,-2]],
+  '0>3': [[0,0],[1,0],[1,-1],[0,2],[1,2]],
+};
+const KICKS_I = {
+  '0>1': [[0,0],[-2,0],[1,0],[-2,1],[1,-2]],
+  '1>0': [[0,0],[2,0],[-1,0],[2,-1],[-1,2]],
+  '1>2': [[0,0],[-1,0],[2,0],[-1,-2],[2,1]],
+  '2>1': [[0,0],[1,0],[-2,0],[1,2],[-2,-1]],
+  '2>3': [[0,0],[2,0],[-1,0],[2,-1],[-1,2]],
+  '3>2': [[0,0],[-2,0],[1,0],[-2,1],[1,-2]],
+  '3>0': [[0,0],[1,0],[-2,0],[1,2],[-2,-1]],
+  '0>3': [[0,0],[-1,0],[2,0],[-1,-2],[2,1]],
+};
+
+// I: 4×4 bounding box (bar on row 1); others: 3×3
+const PIECES = [
+  { shape: [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]], color: '#00f0f0', type: 'I' },
+  { shape: [[1,1],[1,1]],                              color: '#f0f000', type: 'O' },
+  { shape: [[0,1,0],[1,1,1],[0,0,0]],                  color: '#a000f0', type: 'T' },
+  { shape: [[1,0,0],[1,1,1],[0,0,0]],                  color: '#0000f0', type: 'J' },
+  { shape: [[0,0,1],[1,1,1],[0,0,0]],                  color: '#f0a000', type: 'L' },
+  { shape: [[0,1,1],[1,1,0],[0,0,0]],                  color: '#00f000', type: 'S' },
+  { shape: [[1,1,0],[0,1,1],[0,0,0]],                  color: '#f00000', type: 'Z' },
+];
+
+// ── Sound Engine ────────────────────────────────────────────────
+const SoundEngine = {
+  audioCtx: null,
+  muted: false,
+
+  init() {
+    if (!this.audioCtx) {
+      this.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+  },
+
+  _note(freq, start, dur, type = 'square', vol = 0.3) {
+    if (this.muted || !this.audioCtx) return;
+    const ctx = this.audioCtx;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, start);
+    gain.gain.setValueAtTime(0, start);
+    gain.gain.linearRampToValueAtTime(vol, start + 0.005);
+    gain.gain.linearRampToValueAtTime(0, start + dur);
+    osc.start(start);
+    osc.stop(start + dur + 0.01);
+  },
+
+  playRotate() {
+    if (this.muted || !this.audioCtx) return;
+    this._note(500, this.audioCtx.currentTime, 0.06, 'sine', 0.2);
+  },
+
+  playDrop() {
+    if (this.muted || !this.audioCtx) return;
+    const t = this.audioCtx.currentTime;
+    const ctx = this.audioCtx;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(120, t);
+    osc.frequency.exponentialRampToValueAtTime(40, t + 0.15);
+    gain.gain.setValueAtTime(0.4, t);
+    gain.gain.linearRampToValueAtTime(0, t + 0.15);
+    osc.start(t);
+    osc.stop(t + 0.16);
+  },
+
+  playClear(n) {
+    if (this.muted || !this.audioCtx) return;
+    const t = this.audioCtx.currentTime;
+    if (n === 4) {
+      [523, 659, 784, 1047].forEach((f, i) => this._note(f, t + i * 0.1, 0.18, 'square', 0.35));
+    } else if (n >= 2) {
+      this._note(880, t, 0.15, 'square', 0.3);
+      this._note(1100, t + 0.12, 0.18, 'square', 0.3);
+    } else {
+      this._note(880, t, 0.2, 'square', 0.3);
+    }
+  },
+
+  playGameOver() {
+    if (this.muted || !this.audioCtx) return;
+    const t = this.audioCtx.currentTime;
+    [440, 349, 293, 220].forEach((f, i) => this._note(f, t + i * 0.18, 0.25, 'sawtooth', 0.3));
+  },
+
+  playTSpinClear(n) {
+    if (this.muted || !this.audioCtx) return;
+    const t = this.audioCtx.currentTime;
+    // Metallic ascending triplet — distinct from regular clear
+    [1200, 1500, 1800].forEach((f, i) => this._note(f, t + i * 0.07, 0.14, 'triangle', 0.35));
+    if (n >= 2) this._note(2200, t + 0.22, 0.18, 'triangle', 0.3);
+  },
+
+  playB2BClear(n) {
+    if (this.muted || !this.audioCtx) return;
+    const t = this.audioCtx.currentTime;
+    // Lead-in note + enhanced regular clear
+    this._note(680, t, 0.08, 'sine', 0.25);
+    if (n >= 2) {
+      this._note(880, t + 0.07, 0.15, 'square', 0.35);
+      this._note(1100, t + 0.19, 0.18, 'square', 0.35);
+    } else {
+      this._note(880, t + 0.07, 0.2, 'square', 0.35);
+    }
+  },
+
+  playB2BTetris() {
+    if (this.muted || !this.audioCtx) return;
+    const t = this.audioCtx.currentTime;
+    // Epic 5-note ascending sequence
+    [523, 659, 784, 1047, 1568].forEach((f, i) => this._note(f, t + i * 0.09, 0.2, 'square', 0.4));
+  },
+
+  toggleMute() {
+    this.muted = !this.muted;
+    const btn = document.getElementById('mute-btn');
+    if (btn) btn.textContent = this.muted ? '🔇 靜音' : '🔊 音效';
+    return this.muted;
+  },
+};
+
+// ── State ───────────────────────────────────────────────────────
+let board, piece, nextPiece;
+let score, level, lines;
+let gameOver, paused, animId, dropInterval, lastDrop;
+let holdType, canHold;
+let lastActionWasRotation = false;
+let b2bActive = false;
+// Timers
+let dasTimer, arrTimer, softTimer, lockTimer, dcdTimer, softRafId;
+let bag = [];
+// Input tracking
+const heldDir = { a: false, d: false };
+let activeARRDir = 0;
+
+// ── Piece factory ───────────────────────────────────────────────
+function spawnPiece(type) {
+  const p = PIECES.find(p => p.type === type);
+  return {
+    shape: p.shape.map(r => [...r]),
+    color: p.color, type: p.type, rot: 0,
+    x: Math.floor((COLS - p.shape[0].length) / 2),
+    y: p.type === 'I' ? -1 : 0,
+  };
+}
+function randomPiece() {
+  if (!bag.length) {
+    bag = PIECES.map(p => p.type);
+    for (let i = bag.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [bag[i], bag[j]] = [bag[j], bag[i]];
+    }
+  }
+  return spawnPiece(bag.pop());
+}
+
+// ── Rotation ────────────────────────────────────────────────────
+function rotateCW(s)  { return s[0].map((_, i) => s.map(r => r[i]).reverse()); }
+function rotateCCW(s) { return s[0].map((_, i) => s.map(r => r[s[0].length - 1 - i])); }
+
+function valid(shape, px, py) {
+  return shape.every((row, dy) =>
+    row.every((v, dx) => {
+      if (!v) return true;
+      const nx = px + dx, ny = py + dy;
+      return nx >= 0 && nx < COLS && ny < ROWS && (ny < 0 || !board[ny][nx]);
+    })
+  );
+}
+
+// ── Lock delay ──────────────────────────────────────────────────
+// Call scheduleLock() whenever piece is grounded (can't move down).
+// Call resetLock() whenever piece successfully moves or leaves the ground.
+// afterAction() is called after every player-initiated move/rotate/hold.
+
+function isGrounded() {
+  return !valid(piece.shape, piece.x, piece.y + 1);
+}
+
+function resetLock() {
+  clearTimeout(lockTimer);
+  lockTimer = null;
+}
+
+function scheduleLock() {
+  clearTimeout(lockTimer);
+  lockTimer = setTimeout(() => {
+    lockTimer = null;
+    if (isGrounded()) place();  // only lock if still grounded
+  }, LOCK_DELAY);
+}
+
+// Called after every successful player action to update lock state
+function afterAction() {
+  if (isGrounded()) {
+    scheduleLock();   // grounded → (re)start the lock window
+  } else {
+    resetLock();      // floated away → cancel pending lock
+  }
+  draw();
+}
+
+// ── SRS rotation ────────────────────────────────────────────────
+function tryRotate(cw) {
+  const newShape = cw ? rotateCW(piece.shape) : rotateCCW(piece.shape);
+  const nextRot  = cw ? (piece.rot + 1) % 4 : (piece.rot + 3) % 4;
+  const key = `${piece.rot}>${nextRot}`;
+  const kicks = piece.type === 'I' ? KICKS_I[key]
+              : piece.type === 'O' ? [[0,0]]
+              : KICKS_JLSTZ[key];
+  for (const [dx, dy] of kicks) {
+    if (valid(newShape, piece.x + dx, piece.y + dy)) {
+      piece.shape = newShape;
+      piece.x += dx; piece.y += dy; piece.rot = nextRot;
+      lastActionWasRotation = true;
+      SoundEngine.playRotate();
+      afterAction();
+      return;
+    }
+  }
+}
+
+// ── Hold ────────────────────────────────────────────────────────
+function doHold() {
+  if (!canHold) return;
+  canHold = false;
+  lastActionWasRotation = false;
+  const cur = piece.type;
+  if (holdType === null) {
+    holdType = cur;
+    piece = nextPiece;
+    nextPiece = randomPiece();
+    drawNext();
+  } else {
+    const prev = holdType;
+    holdType = cur;
+    piece = spawnPiece(prev);
+  }
+  resetLock();
+  drawHold();
+  draw();
+}
+
+// ── Horizontal ARR / DAS ────────────────────────────────────────
+function stopARR() {
+  clearTimeout(dasTimer);
+  clearInterval(arrTimer);
+  clearTimeout(dcdTimer);
+  dcdTimer = null;
+  activeARRDir = 0;
+}
+function moveH(dir) {
+  if (!gameOver && !paused && valid(piece.shape, piece.x + dir, piece.y)) {
+    piece.x += dir;
+    lastActionWasRotation = false;
+    afterAction();
+  }
+}
+function startARR(dir) {
+  stopARR();
+  activeARRDir = dir;
+  moveH(dir);
+  dasTimer = setTimeout(() => {
+    arrTimer = setInterval(() => moveH(dir), ARR_MS);
+  }, DAS_MS);
+}
+
+// ── Soft drop (continuous while S held) ─────────────────────────
+function getSoftDropInterval() {
+  return Math.round(dropInterval / SDF);
+}
+function stopSoftDrop() {
+  clearInterval(softTimer);
+  softTimer = null;
+  cancelAnimationFrame(softRafId);
+  softRafId = null;
+}
+function softStep() {
+  if (gameOver || paused) return;
+  if (valid(piece.shape, piece.x, piece.y + 1)) {
+    piece.y++;
+    score += 1;
+    document.getElementById('score').textContent = score;
+    afterAction();
+  } else {
+    // Already grounded — make sure lock is scheduled
+    if (!lockTimer) scheduleLock();
+    draw();
+  }
+}
+function startSoftDrop() {
+  if (softTimer || softRafId) return;
+  softStep();                                         // immediate first step
+  if (getSoftDropInterval() === 0) {
+    const rafLoop = () => { softStep(); softRafId = requestAnimationFrame(rafLoop); };
+    softRafId = requestAnimationFrame(rafLoop);
+  } else {
+    softTimer = setInterval(softStep, getSoftDropInterval());
+  }
+}
+
+// ── Hard drop ───────────────────────────────────────────────────
+function hardDrop() {
+  while (valid(piece.shape, piece.x, piece.y + 1)) piece.y++;
+  lastActionWasRotation = false;
+  SoundEngine.playDrop();
+  resetLock();
+  place();
+}
+
+// ── Gravity step (game loop) ────────────────────────────────────
+function gravityStep() {
+  if (valid(piece.shape, piece.x, piece.y + 1)) {
+    piece.y++;
+    if (isGrounded()) scheduleLock();   // just landed
+    else resetLock();
+  } else {
+    // Already grounded — ensure lock is ticking
+    if (!lockTimer) scheduleLock();
+  }
+}
+
+// ── T-spin detection ────────────────────────────────────────────
+function isTSpin() {
+  if (piece.type !== 'T' || !lastActionWasRotation) return false;
+  const corners = [
+    [piece.x,   piece.y],   [piece.x+2, piece.y],
+    [piece.x,   piece.y+2], [piece.x+2, piece.y+2],
+  ];
+  const filled = corners.filter(([cx, cy]) =>
+    cx < 0 || cx >= COLS || cy >= ROWS || (cy >= 0 && board[cy][cx])
+  ).length;
+  return filled >= 3;
+}
+
+// ── Place / clear lines ──────────────────────────────────────────
+function place() {
+  stopSoftDrop();
+  resetLock();
+  piece.shape.forEach((row, dy) =>
+    row.forEach((v, dx) => {
+      if (v && piece.y + dy >= 0) board[piece.y + dy][piece.x + dx] = piece.color;
+    })
+  );
+  const tSpin = isTSpin();
+  lastActionWasRotation = false;
+  clearLines(tSpin);
+  canHold = true;
+  piece = nextPiece;
+  nextPiece = randomPiece();
+  // DCD: cut carried-over DAS when new piece spawns
+  if (DCD_MS > 0 && (heldDir.a || heldDir.d)) {
+    stopARR();
+    dcdTimer = setTimeout(() => {
+      dcdTimer = null;
+      if (!gameOver && !paused) {
+        const d = heldDir.d ? 1 : heldDir.a ? -1 : 0;
+        if (d) startARR(d);
+      }
+    }, DCD_MS);
+  }
+  if (!valid(piece.shape, piece.x, piece.y)) {
+    gameOver = true; stopARR(); stopSoftDrop();
+    SoundEngine.playGameOver();
+    showMessage('遊戲結束！');
+  }
+  drawNext();
+}
+
+function clearLines(tSpin) {
+  let cleared = 0;
+  for (let r = ROWS - 1; r >= 0; r--) {
+    if (board[r].every(v => v)) {
+      board.splice(r, 1);
+      board.unshift(Array(COLS).fill(0));
+      cleared++; r++;
+    }
+  }
+  if (!cleared) return;
+  // Pick sound: T-spin > B2B Tetris > B2B regular > Tetris > regular
+  if (tSpin) {
+    SoundEngine.playTSpinClear(cleared);
+    b2bActive = true;
+  } else if (cleared === 4 && b2bActive) {
+    SoundEngine.playB2BTetris();
+    b2bActive = true;
+  } else if (cleared === 4) {
+    SoundEngine.playClear(4);
+    b2bActive = true;
+  } else if (b2bActive) {
+    SoundEngine.playB2BClear(cleared);
+    b2bActive = false;
+  } else {
+    SoundEngine.playClear(cleared);
+    b2bActive = false;
+  }
+  const pts = [0, 100, 300, 500, 800];
+  score += pts[Math.min(cleared, 4)] * level;
+  lines += cleared;
+  level = Math.floor(lines / 10) + 1;
+  dropInterval = Math.max(100, 1000 - (level - 1) * 90);
+  document.getElementById('score').textContent = score;
+  document.getElementById('level').textContent = level;
+  document.getElementById('lines').textContent = lines;
+}
+
+// ── Rendering ────────────────────────────────────────────────────
+function drawBlock(c, x, y, color, alpha) {
+  c.globalAlpha = alpha || 1;
+  c.fillStyle = color;
+  c.fillRect(x * BLOCK + 1, y * BLOCK + 1, BLOCK - 2, BLOCK - 2);
+  c.fillStyle = 'rgba(255,255,255,0.15)';
+  c.fillRect(x * BLOCK + 1, y * BLOCK + 1, BLOCK - 2, 4);
+  c.globalAlpha = 1;
+}
+
+function ghostY() {
+  let gy = piece.y;
+  while (valid(piece.shape, piece.x, gy + 1)) gy++;
+  return gy;
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = 'rgba(255,255,255,0.04)'; ctx.lineWidth = 1;
+  for (let r = 0; r < ROWS; r++)
+    for (let c = 0; c < COLS; c++)
+      ctx.strokeRect(c * BLOCK, r * BLOCK, BLOCK, BLOCK);
+
+  board.forEach((row, r) => row.forEach((v, c) => { if (v) drawBlock(ctx, c, r, v); }));
+
+  const gy = ghostY();
+  piece.shape.forEach((row, dy) =>
+    row.forEach((v, dx) => {
+      if (v && gy + dy >= 0) drawBlock(ctx, piece.x + dx, gy + dy, piece.color, 0.2);
+    })
+  );
+  piece.shape.forEach((row, dy) =>
+    row.forEach((v, dx) => {
+      if (v && piece.y + dy >= 0) drawBlock(ctx, piece.x + dx, piece.y + dy, piece.color);
+    })
+  );
+}
+
+function drawMiniPiece(c, cvs, type) {
+  c.clearRect(0, 0, cvs.width, cvs.height);
+  if (!type) return;
+  const p = PIECES.find(p => p.type === type);
+  const s = p.shape;
+  const bs = Math.floor(88 / Math.max(s.length, s[0].length));
+  const ox = Math.floor((cvs.width  - s[0].length * bs) / 2);
+  const oy = Math.floor((cvs.height - s.length    * bs) / 2);
+  s.forEach((row, dy) =>
+    row.forEach((v, dx) => {
+      if (!v) return;
+      c.fillStyle = p.color;
+      c.fillRect(ox + dx * bs + 1, oy + dy * bs + 1, bs - 2, bs - 2);
+      c.fillStyle = 'rgba(255,255,255,0.15)';
+      c.fillRect(ox + dx * bs + 1, oy + dy * bs + 1, bs - 2, 4);
+    })
+  );
+}
+function drawNext() { drawMiniPiece(nctx, nextCanvas, nextPiece?.type); }
+function drawHold() { drawMiniPiece(hctx, holdCanvas, holdType); }
+
+function showMessage(text) {
+  const msg = document.getElementById('message');
+  msg.textContent = text; msg.style.display = 'block';
+  setTimeout(() => { msg.style.display = 'none'; }, 2000);
+}
+
+// ── Game loop ────────────────────────────────────────────────────
+function loop(ts) {
+  if (!paused && !gameOver) {
+    if (!lastDrop) lastDrop = ts;
+    if (ts - lastDrop > dropInterval) {
+      gravityStep();
+      lastDrop = ts;
+    }
+    draw(); // always redraw every frame, not only on gravity ticks
+  }
+  if (!gameOver) animId = requestAnimationFrame(loop);
+}
+
+function newBoard() {
+  return Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+}
+
+function startGame() {
+  SoundEngine.init();
+  cancelAnimationFrame(animId);
+  stopARR(); stopSoftDrop(); resetLock();
+  board = newBoard();
+  bag = [];
+  score = 0; level = 1; lines = 0;
+  dropInterval = 1000; lastDrop = null;
+  gameOver = false; paused = false;
+  holdType = null; canHold = true;
+  lastActionWasRotation = false; b2bActive = false;
+  heldDir.a = false; heldDir.d = false; activeARRDir = 0;
+  ['score','level','lines'].forEach(id =>
+    document.getElementById(id).textContent = id === 'level' ? 1 : 0
+  );
+  piece = randomPiece();
+  nextPiece = randomPiece();
+  drawNext(); drawHold();
+  animId = requestAnimationFrame(loop);
+}
+
+// ── Input ────────────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.repeat) return; // block browser auto-repeat; we handle timing ourselves
+
+  if (e.key === 'p' || e.key === 'P') {
+    if (!gameOver) { paused = !paused; if (paused) showMessage('暫停中'); }
+    return;
+  }
+  if (gameOver || paused) return;
+
+  switch (e.key) {
+    case 'a': case 'A': heldDir.a = true; startARR(-1); break;
+    case 'd': case 'D': heldDir.d = true; startARR( 1); break;
+    case 's': case 'S': startSoftDrop(); break;
+    case 'w': case 'W': e.preventDefault(); hardDrop(); break;
+    case 'k': case 'K': tryRotate(true);  break;
+    case 'j': case 'J': tryRotate(false); break;
+    case 'l': case 'L': doHold(); break;
+    case ' ': e.preventDefault(); hardDrop(); break;
+  }
+});
+
+document.addEventListener('keyup', e => {
+  const k = e.key.toLowerCase();
+  if (k === 'a') {
+    heldDir.a = false;
+    if (activeARRDir !== -1) return; // D's ARR already running — don't re-trigger
+    if (heldDir.d && !gameOver && !paused) startARR(1); else stopARR();
+  } else if (k === 'd') {
+    heldDir.d = false;
+    if (activeARRDir !== 1) return;  // A's ARR already running — don't re-trigger
+    if (heldDir.a && !gameOver && !paused) startARR(-1); else stopARR();
+  } else if (k === 's') {
+    stopSoftDrop();
+  }
+});
+
+// ── Theme ────────────────────────────────────────────────────────
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  const btn = document.getElementById('theme-btn');
+  if (btn) btn.textContent = theme === 'light' ? '☀ 淺色' : '🌙 深色';
+}
+
+function toggleTheme() {
+  const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  applyTheme(next);
+  try { localStorage.setItem('tetrisTheme', next); } catch (e) { /* silent */ }
+}
+
+// ── Settings persistence ─────────────────────────────────────────
+function loadSettings() {
+  try {
+    const raw = localStorage.getItem('tetrisSettings');
+    if (!raw) return;
+    const s = JSON.parse(raw);
+    if (typeof s.arr === 'number') ARR_MS    = Math.min(500, Math.max(0, s.arr));
+    if (typeof s.das === 'number') DAS_MS    = Math.min(500, Math.max(0, s.das));
+    if (typeof s.dcd === 'number') DCD_MS    = Math.min(500, Math.max(0, s.dcd));
+    if (typeof s.sdf === 'number') SDF       = Math.min(999, Math.max(1, s.sdf));
+    document.getElementById('set-arr').value = ARR_MS;
+    document.getElementById('set-das').value = DAS_MS;
+    document.getElementById('set-dcd').value = DCD_MS;
+    document.getElementById('set-sdf').value = SDF;
+  } catch (e) { /* silent */ }
+}
+
+function saveSettings() {
+  try {
+    ARR_MS = Math.min(500, Math.max(0, parseInt(document.getElementById('set-arr').value) || 0));
+    DAS_MS = Math.min(500, Math.max(0, parseInt(document.getElementById('set-das').value) || 0));
+    DCD_MS = Math.min(500, Math.max(0, parseInt(document.getElementById('set-dcd').value) || 0));
+    SDF    = Math.min(999, Math.max(1, parseInt(document.getElementById('set-sdf').value) || 1));
+    document.getElementById('set-arr').value = ARR_MS;
+    document.getElementById('set-das').value = DAS_MS;
+    document.getElementById('set-dcd').value = DCD_MS;
+    document.getElementById('set-sdf').value = SDF;
+    localStorage.setItem('tetrisSettings', JSON.stringify({ arr: ARR_MS, das: DAS_MS, dcd: DCD_MS, sdf: SDF }));
+  } catch (e) { /* silent */ }
+}
+
+['set-arr','set-das','set-dcd','set-sdf'].forEach(id =>
+  document.getElementById(id).addEventListener('change', saveSettings)
+);
+loadSettings();
+try { applyTheme(localStorage.getItem('tetrisTheme') || 'dark'); } catch (e) { applyTheme('dark'); }
+
+// Initial screen
+ctx.fillStyle = '#0d0d1a';
+ctx.fillRect(0, 0, canvas.width, canvas.height);
+ctx.fillStyle = '#8888cc';
+ctx.font = '16px Courier New'; ctx.textAlign = 'center';
+ctx.fillText('按「開始 / 重置」開始', canvas.width / 2, canvas.height / 2);
+</script>
+</body>
+</html>
